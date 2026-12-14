@@ -2,7 +2,7 @@
 -- Datos de DEMOSTRACIÓN (opcional). Crea 8 clientes ficticios con mediciones
 -- para la primera cuenta profesional. Ejecútalo en Supabase → SQL Editor
 -- DESPUÉS de crear tu usuario. Para borrarlos:
---   delete from public.clients where notes = '[demo]';
+--   delete from public.mch_clients where notes = '[demo]';
 -- =============================================================================
 do $$
 declare
@@ -18,7 +18,7 @@ begin
     raise exception 'No hay usuarios. Crea primero tu cuenta en Authentication → Users.';
   end if;
 
-  update public.profiles
+  update public.mch_profiles
      set full_name = coalesce(nullif(full_name, ''), 'Laura Martín')
    where id = v_owner;
 
@@ -36,7 +36,7 @@ begin
       ('Sergio Romero Blanco', '15873019Y', 'male',   171, date '1994-12-01', 'Salud digestiva',   62,  2, 70.4, -0.4, 37.0,  80.0,  85.0,  95.0, 0.05)
     ) as v(full_name, dni, sex, height, birth, goal, last_ago, n, w0, dw, neck0, waist0, navel0, hip0, k)
   loop
-    insert into public.clients (owner_id, full_name, dni, sex, height_cm, birth_date, goal, notes, created_at)
+    insert into public.mch_clients (owner_id, full_name, dni, sex, height_cm, birth_date, goal, notes, created_at)
     values (v_owner, r.full_name, r.dni, r.sex, r.height, r.birth, r.goal, '[demo]',
             now() - make_interval(days => r.last_ago + (r.n - 1) * 21))
     on conflict (owner_id, dni) do nothing
@@ -47,7 +47,7 @@ begin
     for i in 0 .. r.n - 1 loop
       t := i::numeric / greatest(r.n - 1, 1);
       wobble := case when i in (0, r.n - 1) then 0 else sin(i * 1.7) * 0.4 end;
-      insert into public.measurements (client_id, measured_on, weight_kg, neck_cm, waist_cm, navel_cm, hip_cm)
+      insert into public.mch_measurements (client_id, measured_on, weight_kg, neck_cm, waist_cm, navel_cm, hip_cm)
       values (
         v_client,
         current_date - r.last_ago - (r.n - 1 - i) * 21,

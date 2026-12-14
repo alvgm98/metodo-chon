@@ -33,7 +33,7 @@ está en la base de datos (Row Level Security), no en el frontend.
 5. **Authentication → URL Configuration**: pon en *Site URL* la URL donde publiques la web y añade
    `https://TU-DOMINIO/restablecer` en *Redirect URLs* (para recuperar la contraseña).
 6. (Opcional) Ejecuta [`supabase/seed_demo.sql`](supabase/seed_demo.sql) para cargar 8 clientes de ejemplo.
-   Se borran con `delete from public.clients where notes = '[demo]';`.
+   Se borran con `delete from public.mch_clients where notes = '[demo]';`.
 7. **Project Settings → API**: copia la *Project URL* y la clave pública (*anon* o *publishable*).
 
 ### 2. Desarrollo local
@@ -71,12 +71,16 @@ repo a GitHub y defines los *secrets* `SUPABASE_URL` y `SUPABASE_ANON_KEY` (Sett
 
 ## Modelo de datos
 
-- **profiles**: perfil de la profesional (nombre, profesión, nº de colegiada). Se crea solo al dar de alta el usuario.
-- **clients**: nombre, DNI/NIE (normalizado y único por profesional), fecha de nacimiento, sexo, altura,
+La base de datos vive en el proyecto Supabase **tandem**, compartido con otras apps. Todo lo de Método Chon
+(tablas, vista, funciones, triggers y políticas) lleva el prefijo `mch_` para no chocar con nada. La migración
+de `supabase/migrations/` está también en el repositorio `tandem-app`, que es el que manda sobre ese proyecto.
+
+- **mch_profiles**: perfil de la profesional (nombre, profesión, nº de colegiada). Se crea solo al dar de alta el usuario.
+- **mch_clients**: nombre, DNI/NIE (normalizado y único por profesional), fecha de nacimiento, sexo, altura,
   objetivo, observaciones privadas, `share_token` (código del enlace público) y `share_enabled`.
-- **measurements**: fecha + peso (kg), cuello, cintura estrecha, zona ombligo y cadera (cm). Todos opcionales,
+- **mch_measurements**: fecha + peso (kg), cuello, cintura estrecha, zona ombligo y cadera (cm). Todos opcionales,
   pero al menos uno obligatorio.
-- **client_overview** (vista): cliente + nº de mediciones, primera/última fecha y peso inicial/actual.
+- **mch_client_overview** (vista): cliente + nº de mediciones, primera/última fecha y peso inicial/actual.
 
 Indicadores calculados: **IMC** (peso / altura²) e **ICC** (cintura estrecha / cadera), con las referencias de la OMS
 (IMC 18,5–24,9; ICC de riesgo ≥ 0,85 en mujeres y ≥ 0,90 en hombres). Un cliente pasa a «Revisión pendiente» tras
@@ -86,8 +90,8 @@ Indicadores calculados: **IMC** (peso / altura²) e **ICC** (cintura estrecha / 
 
 - RLS: cada profesional solo puede leer y modificar sus propios clientes y mediciones.
 - El rol anónimo **no** tiene acceso a ninguna tabla. El portal usa dos funciones `security definer`:
-  - `portal_info(token)` → solo el nombre de la profesional.
-  - `portal_progress(token, dni)` → datos del cliente si el código **y** el DNI coinciden. Nunca devuelve las
+  - `mch_portal_info(token)` → solo el nombre de la profesional.
+  - `mch_portal_progress(token, dni)` → datos del cliente si el código **y** el DNI coinciden. Nunca devuelve las
     observaciones. Bloquea el enlace 15 minutos tras 10 intentos fallidos.
 - El código del enlace tiene 12 caracteres aleatorios (~60 bits): el DNI por sí solo no da acceso.
 - La profesional puede desactivar el enlace o generar uno nuevo (el anterior deja de funcionar) desde «Compartir enlace».

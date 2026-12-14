@@ -40,7 +40,7 @@ export function useProfile() {
   return useQuery({
     queryKey: qk.profile,
     queryFn: async () =>
-      check(await supabase.from('profiles').select('id, full_name, professional_title, license_number').single()) as Profile,
+      check(await supabase.from('mch_profiles').select('id, full_name, professional_title, license_number').single()) as Profile,
   })
 }
 
@@ -50,7 +50,7 @@ export function useUpdateProfile() {
     mutationFn: async (p: Profile) =>
       check(
         await supabase
-          .from('profiles')
+          .from('mch_profiles')
           .update({ full_name: p.full_name, professional_title: p.professional_title, license_number: p.license_number })
           .eq('id', p.id)
           .select()
@@ -66,7 +66,7 @@ export function useClients() {
   return useQuery({
     queryKey: qk.clients,
     queryFn: async () =>
-      check(await supabase.from('client_overview').select('*').order('full_name')) as ClientOverview[],
+      check(await supabase.from('mch_client_overview').select('*').order('full_name')) as ClientOverview[],
   })
 }
 
@@ -74,7 +74,7 @@ export function useClient(id: string | undefined) {
   return useQuery({
     queryKey: qk.client(id ?? ''),
     enabled: Boolean(id),
-    queryFn: async () => check(await supabase.from('clients').select('*').eq('id', id!).single()) as Client,
+    queryFn: async () => check(await supabase.from('mch_clients').select('*').eq('id', id!).single()) as Client,
   })
 }
 
@@ -84,8 +84,8 @@ export function useSaveClient() {
     mutationFn: async ({ id, input }: { id?: string; input: ClientInput }) => {
       const row = { ...input, dni: (input.dni && normalizeDni(input.dni)) || null }
       const query = id
-        ? supabase.from('clients').update(row).eq('id', id)
-        : supabase.from('clients').insert(row)
+        ? supabase.from('mch_clients').update(row).eq('id', id)
+        : supabase.from('mch_clients').insert(row)
       return check(await query.select().single()) as Client
     },
     onSuccess: (client) => {
@@ -99,7 +99,7 @@ export function useUpdateShare() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async ({ id, ...patch }: { id: string; share_enabled?: boolean; share_token?: string }) =>
-      check(await supabase.from('clients').update(patch).eq('id', id).select().single()) as Client,
+      check(await supabase.from('mch_clients').update(patch).eq('id', id).select().single()) as Client,
     onSuccess: (client) => {
       qc.setQueryData(qk.client(client.id), client)
       qc.invalidateQueries({ queryKey: qk.clients })
@@ -111,7 +111,7 @@ export function useDeleteClient() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
-      check(await supabase.from('clients').delete().eq('id', id))
+      check(await supabase.from('mch_clients').delete().eq('id', id))
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.clients }),
   })
@@ -124,7 +124,7 @@ const MEASUREMENT_COLUMNS = 'id, client_id, measured_on, weight_kg, neck_cm, wai
 export async function fetchMeasurements(clientId: string): Promise<Measurement[]> {
   return check(
     await supabase
-      .from('measurements')
+      .from('mch_measurements')
       .select(MEASUREMENT_COLUMNS)
       .eq('client_id', clientId)
       .order('measured_on')
@@ -145,8 +145,8 @@ export function useSaveMeasurement(clientId: string) {
   return useMutation({
     mutationFn: async ({ id, input }: { id?: string; input: MeasurementInput }) => {
       const query = id
-        ? supabase.from('measurements').update(input).eq('id', id)
-        : supabase.from('measurements').insert({ ...input, client_id: clientId })
+        ? supabase.from('mch_measurements').update(input).eq('id', id)
+        : supabase.from('mch_measurements').insert({ ...input, client_id: clientId })
       return check(await query.select(MEASUREMENT_COLUMNS).single()) as Measurement
     },
     onSuccess: () => {
@@ -160,7 +160,7 @@ export function useDeleteMeasurement(clientId: string) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
-      check(await supabase.from('measurements').delete().eq('id', id))
+      check(await supabase.from('mch_measurements').delete().eq('id', id))
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.measurements(clientId) })
@@ -187,13 +187,13 @@ export interface PortalInfo {
 }
 
 export async function getPortalInfo(token: string): Promise<PortalInfo | null> {
-  return check(await supabase.rpc('portal_info', { p_token: token })) as PortalInfo | null
+  return check(await supabase.rpc('mch_portal_info', { p_token: token })) as PortalInfo | null
 }
 
 export type PortalResult = ProgressData | { error: 'invalid_credentials' | 'too_many_attempts' }
 
 export async function getPortalProgress(token: string, dni: string): Promise<PortalResult> {
-  return check(await supabase.rpc('portal_progress', { p_token: token, p_dni: normalizeDni(dni) })) as PortalResult
+  return check(await supabase.rpc('mch_portal_progress', { p_token: token, p_dni: normalizeDni(dni) })) as PortalResult
 }
 
 // --- Utilidades --------------------------------------------------------------
