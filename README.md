@@ -65,9 +65,8 @@ curl -X POST http://127.0.0.1:54321/auth/v1/admin/users -H "apikey: <SECRET_KEY>
 
 ### 4. Evitar que Supabase se pause
 
-Los proyectos gratuitos se pausan tras 7 días sin actividad. El workflow
-[`.github/workflows/keepalive.yml`](.github/workflows/keepalive.yml) hace una consulta diaria si subes el
-repo a GitHub y defines los *secrets* `SUPABASE_URL` y `SUPABASE_ANON_KEY` (Settings → Secrets → Actions).
+La base de datos está en el proyecto compartido «tandem». El keep-alive diario que evita que Supabase lo pause
+vive en el repositorio `tandem-app` (`.github/workflows/keepalive.yml`).
 
 ## Modelo de datos
 
